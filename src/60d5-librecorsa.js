@@ -1206,6 +1206,7 @@
   function vfLpGangzahl(W, n) {
     if (W.i.length === n || !(n > 0)) return;
     const a = W.gaenge[0], b = W.gaenge[W.gaenge.length - 1], rA = W.rA || W.rH;
+    W.abst = 1;
     W.i = Array.from({ length: n }, (x, g) => VF_LP_NMAX * VF_LP_RAD * rA / ((n === 1 ? b : a + (b - a) * Math.pow(g / (n - 1), 0.96)) / 3.6));
   }
 
@@ -1219,6 +1220,8 @@
     if (e.vfLp !== z || e.update !== vfLpMotorUpdate) vfLpMotorAn(e, z);
     // v2.1.11: Jedes Fahrzeug mit eigenem Profil (W.id) behaelt sein echtes Getriebe (z. B. 412P = 5 Gaenge, F1 = 8, 499P = 7, Fusca/Mini = 4)!
     if (!W.id && e.config.gears && e.config.gears.length !== W.i.length) vfLpGangzahl(W, e.config.gears.length);
+    const ab = VF.abstF || 1;   // Getriebeabstimmung kurz/lang (vfGetriebeSetzen)
+    if ((W.abst || 1) !== ab) { const q = (W.abst || 1) / ab; W.i = W.i.map((x) => x * q); W.abst = ab; }
     // v2.1.38: 100 % echte Fahrzeugphysik und exakte Massstabs- & Tachoparitaet auf allen Strecken:
     // skala = TACHO_SCALE / 3.6 -> Tacho (st.speedKmh * TACHO_SCALE) === z.vx * 3.6 (0 % Abweichung).
     // jeM = VF.frei.massstab auf 1:1-Rennstrecken, VF_EINHEITEN_JE_M auf gebauten 1:50-Bahnen (exakt 1:50,

@@ -32599,6 +32599,45 @@
     return { ok: !f.length, mass: f.length ? f.join(' | ') : mass };
   });
   // gnen54 (09.12.2026): dritte Stufe "Aussenspiegel" - zwei runde Spiegel links und rechts, ein Drittel ueber dem Bildrand.
+  stAdd('Virtuell PR Gnen54 (30.12.2026): Getriebeabstimmung kurz/Standard/lang, je Strecke gemerkt, NPCs und Drift ohne', () => {
+    if (VF.aktiv || VF.getriebeVorher) return { skip: true, mass: 'nur ohne laufende Fahrt' };
+    const f = [], roh = localStorage.getItem(VF_ABST_STORE), str = localStorage.getItem(VF_STRECKE_STORE), hand = vfHandling(), c = physEngine.config, vor = [c.gears, c.upshiftRpm, c.downshiftRpm], A = physEngine.accelScale();
+    const ort = (s) => { localStorage.setItem(VF_STRECKE_STORE, s); vfLsUngueltig(VF_STRECKE_STORE); };
+    const merk = { P: VF.P, lp: VF.lp }, werte = [];
+    try {
+      localStorage.removeItem(VF_ABST_STORE); vfAbstDaten = null; vfHandlingSetzen('schnell');
+      ort('toerner3steil'); vfAbstSetzen('kurz');
+      ort('hockenheim'); vfAbstSetzen('lang');
+      vfAbstDaten = null;   // neu aus dem Speicher
+      for (const [s, soll] of [['toerner3steil', 0.9], ['hockenheim', 1.1], ['zolder', 1]]) { ort(s); if (vfAbstFaktor() !== soll) f.push(s + ' ' + vfAbstFaktor()); }
+      for (const G of [null, { baender: [0.2, 0.28, 0.37, 0.47, 0.59, 0.74], hoch: 8600, runter: 5300 }]) for (const [s, F] of [['toerner3steil', 0.9], ['hockenheim', 1.1]]) {
+        ort('zolder'); vfGetriebeSetzen(G); const g0 = c.gears.map((g) => g.ratio), z0 = physEngine.thrustAt(1, 2, 1, A) / torqueAt(Math.min(physEngine.rpmRawAt(1, 2), REDLINE_RPM));
+        if (!G && c.gears !== vor[0]) f.push('Standard tauscht das Getriebe');
+        ort(s); vfGetriebeSetzen(G);
+        if (c.gears.some((g, i) => Math.abs(g.ratio * F / g0[i] - 1) > 1e-9)) f.push('Gaenge ' + s);
+        const z = physEngine.thrustAt(1, 2, 1, A) / torqueAt(Math.min(physEngine.rpmRawAt(1, 2), REDLINE_RPM));
+        if (Math.abs(z / z0 * F - 1) > 1e-6) f.push('Zug ' + (z / z0).toFixed(3));
+        for (let i = 1; i < c.gears.length; i++) if (!(c.upshiftRpm * c.gears[i].ratio / c.gears[i - 1].ratio > c.downshiftRpm + 200)) f.push('Gang ' + (i + 1) + ' pendelt');
+        vfGetriebeZurueck();
+        if (c.gears !== vor[0] || c.upshiftRpm !== vor[1] || c.downshiftRpm !== vor[2] || VF.abstF !== 1) f.push('nicht zurueck');
+      }
+      ort('hockenheim');
+      vfHandlingSetzen('drift'); if (vfHandling() === 'drift' && vfAbstFaktor() !== 1) f.push('wirkt im Drift');
+      vfHandlingSetzen('schnell'); vfMpZwangSetzen({ fg: 'schnell' }); if (vfMpZwang && vfMpZwang.fg && vfAbstFaktor() !== 1) f.push('wirkt bei Vorgabe'); vfMpZwangSetzen(null);
+      const host = document.createElement('div'); vfGarageOptionen(host, { alleOptionen: true });
+      const z = host.querySelector('[data-vf-abstimmung]'); if (!z || z.dataset.vfAbstimmung !== 'lang') f.push('Zeile');
+      if (VF_OPT_FAHRT.indexOf('Getriebeabstimmung') < 0) f.push('nicht unter Virtuell');
+      werte.push('Törner 0,9, Hockenheim 1,1, Zolder 1');
+    } catch (e) { f.push(String(e && e.message || e).slice(0, 200)); }
+    finally {
+      vfMpZwangSetzen(null); vfGetriebeZurueck(); vfHandlingSetzen(hand); Object.assign(VF, merk);
+      if (roh === null) localStorage.removeItem(VF_ABST_STORE); else localStorage.setItem(VF_ABST_STORE, roh);
+      if (str === null) localStorage.removeItem(VF_STRECKE_STORE); else localStorage.setItem(VF_STRECKE_STORE, str);
+      vfLsUngueltig(VF_STRECKE_STORE);
+      vfAbstDaten = null;
+    }
+    return { ok: !f.length, mass: f.join(' | ') || werte.join('') };
+  });
   stAdd('Virtuell PR Gnen54 (09.12.2026): Rueckspiegel dreistufig, runde Aussenspiegel bei allen Autos', async () => {
     if (typeof virtuellStarten !== 'function' || typeof VF === 'undefined') return { skip: true, mass: 'kein virtuelles Fahren' };
     if (VF.aktiv) return { skip: true, mass: 'virtuelle Fahrt laeuft gerade' };

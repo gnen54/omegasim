@@ -7872,6 +7872,7 @@
     if (Array.isArray(physEngine.config.gears)) physEngine2.config.gears = physEngine.config.gears.map((g) => Object.assign({}, g));
     if (typeof physEngine2.reset === 'function') physEngine2.reset();
     if (typeof physEngine2.calibrateAccel === 'function') { try { physEngine2.calibrateAccel(); } catch (e) { /* egal */ } }
+    if (VF.abstF && VF.abstF !== 1) physEngine2.config.accelCalibration = physEngine.config.accelCalibration;   // das Kalibrieren gliche kurz/lang wieder aus
     physEngine2.state.speedKmh = 0;
     p2Steer = 0; p2Throttle = 0;
     zweiSpieler = true;
@@ -8504,14 +8505,35 @@
   // Hoechstgeschwindigkeit am Ende jedes Gangs], hoch, runter } (Schaltdrehzahlen). Gilt nur waehrend der virtuellen Fahrt des
   // Spielers. Drehzahlbezug (rpmScale) und Kalibrierung bleiben, ein kuerzerer Gang zieht also auch staerker. Eigenes Feld statt
   // Aendern des gemeinsamen: NPCs und echte Autos behalten ihres.
+  // PR Gnen54 (30.12.2026: "eine kurze und eine laengere getriebeabstimmung"): f streckt alle Gaenge gleich (0,9 kurz, 1,1
+  // lang), also wie eine andere Achsuebersetzung. ratio * topFrac bleibt, damit auch rpmScale und die Schaltspruenge.
+  const VF_ABST_STORE = 'omegasim-vf-getriebeabstimmung', VF_ABST = [{ id: 'kurz', name: 'Kurz', f: 0.9 }, { id: '', name: 'Standard', f: 1 }, { id: 'lang', name: 'Lang', f: 1.1 }];
+  let vfAbstDaten = null;
+  function vfAbstLesen() {
+    if (!vfAbstDaten) { try { vfAbstDaten = JSON.parse(localStorage.getItem(VF_ABST_STORE) || '{}'); } catch (e) { /* unlesbar */ } if (!vfAbstDaten || typeof vfAbstDaten !== 'object') vfAbstDaten = {}; }
+    return vfAbstDaten;
+  }
+  // Je Strecke gemerkt: waehrend der Fahrt die gefahrene, sonst die gewaehlte. Die gebaute Bahn hat den Schluessel 'bahn'.
+  function vfAbstStrecke() { const w = vfStreckeWahl(); return (VF.aktiv ? VF.freiId || (w === 'mp_tag' ? w : '') : w) || 'bahn'; }
+  function vfAbstWahl() { const id = vfAbstLesen()[vfAbstStrecke()]; return VF_ABST.find((x) => x.id === id) || VF_ABST[1]; }
+  function vfAbstSetzen(id) {
+    const d = vfAbstLesen(), k = vfAbstStrecke();
+    if (id) d[k] = id; else delete d[k];
+    try { localStorage.setItem(VF_ABST_STORE, JSON.stringify(d)); } catch (e) { /* privat */ }
+    if (VF.aktiv && VF.modell) vfGetriebeSetzen(VF.getriebeAuto);
+  }
+  // Drift, Rallye und Motorraeder haben ein eigenes Getriebe; mit vorgegebenem Fahrgefuehl faehrt jeder mit Standard (wie beim Setup, 98i).
+  function vfAbstWirkt() { const h = vfHandling(); if (vfIstMxModus() || (typeof vfIstMotorrad === 'function' && vfIstMotorrad(vfAutoWahl()))) return false; return h !== 'drift' && h !== 'rallye' && !(vfMpZwang && vfMpZwang.fg) && !(VF.aktiv && VF.studie); }
+  function vfAbstFaktor() { return vfAbstWirkt() ? vfAbstWahl().f : 1; }
   function vfGetriebeSetzen(G) {
     vfGetriebeZurueck();
-    const c = physEngine && physEngine.config;
-    if (!c || !G || !Array.isArray(G.baender) || G.baender.length < 2) return;
+    const c = physEngine && physEngine.config, f = VF.abstF = vfAbstFaktor(), eigen = !!(G && Array.isArray(G.baender) && G.baender.length >= 2);
+    VF.getriebeAuto = G || null;
+    if (!c || (!eigen && f === 1)) return;
     VF.getriebeVorher = { gears: c.gears, up: c.upshiftRpm, down: c.downshiftRpm };
-    c.gears = G.baender.map((x) => ({ ratio: REDLINE_RPM / c.rpmScale / x, topFrac: x }));
-    if (G.hoch) c.upshiftRpm = G.hoch;
-    if (G.runter) c.downshiftRpm = G.runter;
+    c.gears = eigen ? G.baender.map((x) => ({ ratio: REDLINE_RPM / c.rpmScale / (x * f), topFrac: x * f })) : c.gears.map((g) => ({ ratio: g.ratio / f, topFrac: g.topFrac * f }));
+    if (eigen && G.hoch) c.upshiftRpm = G.hoch;
+    if (eigen && G.runter) c.downshiftRpm = G.runter;
     VF.getriebeEigen = c.gears;
     physEngine.state.currentGear = Math.min(physEngine.state.currentGear || 0, c.gears.length - 1);
   }
@@ -8521,7 +8543,7 @@
       c.gears = a.gears; c.upshiftRpm = a.up; c.downshiftRpm = a.down;
       physEngine.state.currentGear = Math.min(physEngine.state.currentGear || 0, c.gears.length - 1);
     }
-    VF.getriebeVorher = null; VF.getriebeEigen = null;
+    VF.getriebeVorher = null; VF.getriebeEigen = null; VF.abstF = 1;
   }
   // Fahrprofil fuer vfDynamik aus den Daten der .xml. Die Reibwerte von Speed Dreams sind ohne den dortigen
   // Reifentemperatur-Zuschlag gerechnet: mal 1,3 vorn, hinten wie beim GT3 abgestimmt 28 % mehr (breitere
@@ -18368,7 +18390,7 @@
   // a useful division of settings. The garage should of course still have the NPCs, car, driving feel." Optionen > Virtuell:
   // Steuerung, Strecke und Regeln, Ton. Optionen > Darstellung: Grafik, Bahn und Umgebung, Kamera und Auto. Die Garage
   // behaelt Auto, Lackfarbe, Strecke, Handling (Fahrgefuehl), Reifen und NPCs.
-  const VF_OPT_FAHRT_GRUPPEN = [['Steuerung', ['Schaltung', 'Lenkkurve', 'Totzone Neigen', 'Drift-Gyro', 'Fahrhilfen (ABS/TC)']],
+  const VF_OPT_FAHRT_GRUPPEN = [['Steuerung', ['Schaltung', 'Getriebeabstimmung', 'Lenkkurve', 'Totzone Neigen', 'Drift-Gyro', 'Fahrhilfen (ABS/TC)']],
     ['Strecke und Regeln', ['Kein Tempoverlust neben der Bahn', 'Zurücksetzen neben der Bahn', 'Pflicht-Boxendurchfahrt', 'Geist folgt meiner Linie', 'Rallye-Pacenotes anzeigen', 'Rallye-Beifahrer-Ansagen']],
     ['Ton', ['Strecken-Ambience']]];
   // v1.7.93 BESTELLT: "Create a sub-menu for virtual driving where all the track settings (floor, tree type, background, time of
@@ -18927,6 +18949,15 @@
       vfGarageNeu();
     };
     rechts.appendChild(garWertZeile(t('Schaltung'), autoSch ? t('Automatik') : t('Manuell'), schaltWahl, schaltWahl));
+    // PR Gnen54 (30.12.2026): Getriebeabstimmung kurz / Standard / lang, je Strecke gemerkt (nur wo sie wirkt).
+    if (vfAbstWirkt() && skSel !== 'rallye') {
+      const ja = VF_ABST.indexOf(vfAbstWahl()), aWahl = (dd) => { vfAbstSetzen(VF_ABST[(ja + dd + 3) % 3].id); vfGarageNeu(); };
+      const za = garWertZeile(t('Getriebeabstimmung'), t(VF_ABST[ja].name) + ' (' + vfStreckeName(VF.aktiv ? VF.freiId : undefined) + ')', () => aWahl(-1), () => aWahl(1)), la = za.querySelector('.gk-l');
+      la.classList.add('opt-label');
+      la.insertAdjacentHTML('beforeend', ' <span class="wip-tag">WIP</span><small>' + t('Gilt für die gewählte Strecke und wird je Strecke gemerkt. Kurz: alle Gänge 10 % kürzer, mehr Zug im gleichen Gang, für kleine Strecken. Lang: alle Gänge 10 % länger, weniger Schaltvorgänge, für lange Geraden. Wirkt in Hybrid-Echt und Simulation; die NPCs behalten ihr Getriebe.') + '</small>');
+      za.dataset.vfAbstimmung = VF_ABST[ja].id || 'standard';
+      rechts.appendChild(za);
+    }
     // Handling: GT3 (praezise wie in ACC) oder Schnell (mehr Grip, mehr Einschlag, hoeheres Tempo).
     // v1.9.28 BESTELLT: virtuelle Gaeste im Raum eines echt fahrenden Hosts fahren Pacejka; die Zeile zeigt es als erzwungen
     // und blaettert nicht (die gespeicherte Solo-Wahl bleibt unberuehrt, sie gilt wieder ausserhalb des Raums).
