@@ -4490,6 +4490,7 @@
     // v2.1.18: 5 neue Sketchfab-Fahrzeuge (CC BY / CC BY-NC-SA) mit markenfreien Rennlackierungen, PBR & 6-DOF VR-Cockpits.
     vantagegte: 'img/autos/vantagegte/', corvettec7: 'img/autos/corvettec7/', audir8lms: 'img/autos/audir8lms/',
     countach89: 'img/autos/countach89/', huracangt3: 'img/autos/huracangt3/',
+    p356: 'img/autos/p356/',   // PR Gnen54 (31.12.2026), siehe img/autos/p356/LIZENZ.txt
     // v2.1.24-27 & v2.1.42: Eigenbau 2013 FMC B-Max + Motorraeder (Strasse & 3 Sketchfab-MX-Bikes mit VR-Cockpit).
     fmc_bmax: 'img/autos/fmc_bmax/', cb400_84: 'img/autos/cb400_84/',
     cafe_racer: 'img/autos/cafe_racer/', superbike_v4: 'img/autos/superbike_v4/',
@@ -5089,6 +5090,7 @@
             { v: 'spider', name: t('Spider NG1 (Gnen54, WIP)') },
             { v: 'caravelle', name: t('Hansa T3 Bus (Gnen54, WIP)') },
             { v: 'fusca', name: t('Hansa 1500 S (Gnen54, WIP)') },
+            { v: 'p356', name: t('Boxer 356 A Rennversion (Gnen54, WIP)') },
             { v: 'fmc_bmax', name: t('FMC B-Max (2013)') },
             { v: 'cb400_84', name: t('Murasama CB400 (1984)') },
             { v: 'cafe_racer', name: t('Albion 900 Café Racer') },
@@ -5227,7 +5229,8 @@
     ferrari499p: 'f499p', amggt3evo: 'amggt3', corvettec8r: 'z06gt3r', gtr_r34: 'rb26dett',
     vantagegte: 'vantagegt3', corvettec7: 'c6r', audir8lms: 'huracan', countach89: 'countach', huracangt3: 'huracan_gt3_evo',
     fmc_bmax: 'fmc_ecoboost', cb400_84: 'cb400_twin', cafe_racer: 'cafe_twin900', superbike_v4: 'superbike_v4',
-    mx450f: 'mx_450_4t', mx450sx: 'mx_450_4t', mx125_2t: 'mx_125_2t' };
+    mx450f: 'mx_450_4t', mx450sx: 'mx_450_4t', mx125_2t: 'mx_125_2t',
+    p356: 'fusca1500' };
   // v2.0.9: live gerechnet haben auch die Rallyeautos und einige andere ihren eigenen Motor (MOTOR_SYNTH_AUTO, 80f2). v2.0.12: ein
   // neues Auto braucht hier nichts mehr, sein Motor steht mit `autos: ['<id>']` im Motorenkatalog 80f2-motorenkatalog.js.
   function vfMotorVon(id) {
@@ -5258,7 +5261,7 @@
   }
   function vfNpcMax() { return vfIstPcGeraet() ? VF_NPC_MAX_PC : VF_NPC_MAX; }
   // v1.9.83 / v2.1.50: bis zu 20 NPCs am PC (10 mobil) aus 20 Rennwagen-Modellen (ohne Gnen54-Originaldesigns).
-  const VF_GNEN54_AUTOS = ['gt3', 'amggt', 'kaefer', 'spider', 'caravelle', 'fusca', 'baja'];
+  const VF_GNEN54_AUTOS = ['gt3', 'amggt', 'kaefer', 'spider', 'caravelle', 'fusca', 'baja', 'p356'];
   const VF_NPC_POOL = ['v5r', 'fmcgt4', 'boxer96', 'lynx220', 'cavallo360', 'nsx', 'archerr9', 'vortexgt', 'spirit300', 'kongei', 'audirs5', 'p992gt3r', 'mustanggt3', 'mc12gt1', 'carson96', 'morley900', 'capri_gr5', 'amggt', 'gt3', 'ferrari296gt3'];
   // v2.0.23: Fahrzeugklassen-Register fuer alle 57 spielbaren Fahrzeuge (56 Modell-Ordner + RC Stunt Copter),
   // genutzt fuer klassengerechte NPC-Gegnerfelder (Gegnerfeld) und das kategorisierte Fahrzeugwahl-Popup.
@@ -5285,7 +5288,7 @@
     },
     classic_fun: {
       id: 'classic_fun', name: 'Klassiker & Straßenwagen', rang: 6,
-      autos: ['fmc_bmax', 'kaefer', 'fusca', 'caravelle'],
+      autos: ['fmc_bmax', 'kaefer', 'fusca', 'p356', 'caravelle'],
     },
     motorrad: {
       id: 'motorrad', name: 'Motorräder', rang: 7,
@@ -14317,8 +14320,9 @@
         const bx = -fx * Math.cos(wi) + lx * Math.sin(wi);
         const bz = -fz * Math.cos(wi) + lz * Math.sin(wi);
         const ziel = [auge[0] + bx * 30, auge[1] - 0.45 - Math.tan(Hz.p || 0) * 30, auge[2] + bz * 30];
-        const asp = sw / Math.max(1, sh);
-        const fov = slot === 'M' ? (2 * Math.atan(Math.tan(44 * Math.PI / 360) / asp) * 180 / Math.PI) : 36;
+        // PR Gnen54 (31.12.2026): Bildwinkel und Seitenverhaeltnis des Glases je Spiegel (cockpit.json spiegel.L.fov/asp), sonst verzerrt.
+        const asp = cfg && cfg.asp > 0 ? cfg.asp : sw / Math.max(1, sh);
+        const fov = slot === 'M' ? (2 * Math.atan(Math.tan(44 * Math.PI / 360) / asp) * 180 / Math.PI) : (cfg && cfg.fov > 0 ? cfg.fov : 36);
         const pr = vfPerspektive(fov * Math.PI / 180, asp, 0.25, 420);
         for (let k = 0; k < 4; k++) pr[k * 4] = -pr[k * 4];
         const blick = vfBlick(auge, ziel, VF_OBEN);
@@ -14326,7 +14330,7 @@
         const ebSp = vfFrustumEbenen(pv);
         const u3 = vfU3NaturDa();
         if (u3) {
-          const B = vfU3Blick({ auge, ziel, fov }, sw, sh);
+          const B = vfU3Blick({ auge, ziel, fov }, sh * asp, sh);
           B.r = B.r.map((x) => -x); B.tiefe = true;
           try { vfU3HimmelMalen(gl, B, false); } catch (e) { /* Fallback Clear-Farbe */ }
         } else if (VF.himmelProg && VF.himmel) {
@@ -16530,7 +16534,7 @@
     gl.activeTexture(gl.TEXTURE0);
   }
   const VF_TINT_SW = [0.80, 0.91, 1.0], VF_TINT_SW_XENON = [0.92, 0.96, 1.0], VF_TINT_SW_WARM = [1.0, 0.85, 0.58];
-  const VF_SW_WARM_RE = /^(ferrari412p|porsche917k|ferrari512bb|lolat70|capri_gr5|countach89|kaefer|fusca|baja|caravelle|fmcgt4|lynx220|nsx|rally_(quattro|s4|rs200|205t16|stratos|escort1800|fiat131|e30|porsche911|r5turbo|alpine|fulvia|mini))$/;
+  const VF_SW_WARM_RE = /^(ferrari412p|porsche917k|ferrari512bb|lolat70|capri_gr5|countach89|kaefer|fusca|p356|baja|caravelle|fmcgt4|lynx220|nsx|rally_(quattro|s4|rs200|205t16|stratos|escort1800|fiat131|e30|porsche911|r5turbo|alpine|fulvia|mini))$/;
   const VF_SW_XENON_RE = /^(gtr_r34|mc12gt1|corvettec6r|cavallo360|v5r|boxer96|carson96|spirit300|archerr9|morley900|vortexgt|kongei|fmccentre04|saxxon|rally_(delta|impreza|evo6|celica|cosworth))$/;
   function vfSwTintFuer(M) {
     const id = typeof M === 'string' ? M : String((M && M.meta && M.meta.kennung) || (M && M.pfad && M.pfad.replace(/\/$/, '').split('/').pop()) || '');

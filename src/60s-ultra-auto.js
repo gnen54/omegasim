@@ -79,6 +79,9 @@
       + ' vec2 brdf = brdfAn > 0.5 ? texture2D(brdfLut, vec2(nv, clamp(ra, 0.03, 0.98))).rg : vec2(0.0);'
       + ' vec3 envF = brdfAn > 0.5 ? (F0 * brdf.x + vec3(brdf.y)) : (F0 + (max(vec3(1.0 - ra), F0) - F0) * pow(1.0 - nv, 5.0));'
       + ' float oc = mix(mix(0.20, 0.84, ho), 1.0, smoothstep(-0.35, 0.12, R.y)) * mix(0.60, 1.0, k.g) * ra2 * (1.0 - 0.88 * ckDeck);'
+      // PR Gnen54 (31.12.2026): klar ab 1,4 (auto.json lack.glanz ab 2,8) = Metallic-Lack.
+      // Die Aluplaettchen unter dem Klarlack streuen kaum, sie spiegeln breit und in Lackfarbe: hell zum Licht, dunkel davon weg.
+      + ' float me = lk * smoothstep(1.4, 1.8, klar) * (1.0 - opak); vec3 alM = min(al * 1.9, vec3(0.62)); al *= 1.0 - 0.72 * me;'
       + ' vec3 di = al * ((vec3(1.0) - envF) * (1.0 - met)) * (sonF * (nl * so) + (himmel + unten) * ra2 + vec3(0.45, 0.54, 0.72) * (uBlitz * 0.40 * k.g * ob) + (slN > 0.5 ? strahl(vw, N, 0.06) : vec3(0.0))' + vfStrLichtGlsl('ob') + ');'
       + ' vec3 baseSp = umgeb(R, ra) * (envF * oc * (1.0 + 0.55 * nass * (1.0 - gum)));'
       + ' float paintMask = lk * (1.0 - opak) * (1.0 - gum) * (1.0 - step(0.05, glas)) * (1.0 - ckPass);'
@@ -99,6 +102,7 @@
       + '  if (flFade > 0.01 && spbPass < 0.5) { vec2 flU = vec2(vlp.x * 18.0 + vlp.y * 12.0, vlp.z * 18.0 - vlp.y * 10.0); vec4 fl1 = texture2D(rausch, flU * 0.45), fl2 = texture2D(rausch, flU * 1.15 + 0.37);'
       + '   vec3 Nf = normalize(N + (fl1.rgb - 0.5) * 0.14 + (fl2.rgb - 0.5) * 0.10); float flG = pow(max(dot(Nf, H), 0.0), 42.0) * smoothstep(0.52, 0.88, fl1.a * 0.55 + fl2.r * 0.45);'
       + '   baseSp += sonF * (nl * so * flG * (0.34 + 1.48 * max(met, 0.18)) * flFade) * mix(al * 1.35 + 0.10, vec3(1.0), 0.36); } }'
+      + ' if (me > 0.0) { vec3 mS = umgeb(R, 0.40) * oc; if (nl * so > 0.0) { vec3 Hm = normalize(V + SONNE); mS += sonF * (3.14159 * nl * so * min(ggx(max(dot(N, Hm), 0.0), 0.42) * sicht(nl, nv, 0.42), 6.0)); } baseSp += alM * mS * (me * (1.0 - envF.g)); }'
       + ' vec3 c = (di + baseSp) * (1.0 - clamp(ccEnvF * mix(0.88, 1.05, haubeNah), 0.0, 0.76)) + ccSp;'
       // Fotorealistisches Glas + kristallklare lichtbrechende 3D-Regentropfen (IOR 1.333 Wasserlinse!) in Aussen- UND Cockpit-Ansicht!
       + ' if (glas > 0.0 && opak < 0.5) {'

@@ -1,0 +1,132 @@
+{
+ "version": 2,
+ "style": "p356_spiegel",
+ "atlas": "img/autos/vr_cockpit_atlas.webp",
+ "atlas_n": "img/autos/vr_cockpit_atlas_n.webp",
+ "vr_eye": [
+  0.36,
+  1.18,
+  -0.08
+ ],
+ "hide_old_interior": false,
+ "cockpitAusblenden": [
+  "Außenspiegel"
+ ],
+ "spiegel": {
+  "M": {
+   "pos": [
+    0.0,
+    1.2,
+    -1.95
+   ],
+   "yaw": 0.0
+  },
+  "L": {
+   "pos": [
+    0.82,
+    1.025,
+    0.235
+   ],
+   "yaw": 10,
+   "fov": 30,
+   "asp": 0.931
+  }
+ },
+ "teile": [
+  {
+   "name": "INT_Innenspiegel",
+   "gruppe": "cockpit",
+   "rolle": "cockpit",
+   "rough": 0.82,
+   "metal": 0.05,
+   "ecke0": 0,
+   "ecken": 274,
+   "index0": 0,
+   "indizes": 840
+  },
+  {
+   "name": "INT_Spiegel_M",
+   "gruppe": "fest",
+   "rolle": "spiegel_m",
+   "rough": 0.04,
+   "metal": 0.92,
+   "ecke0": 274,
+   "ecken": 25,
+   "index0": 840,
+   "indizes": 72
+  },
+  {
+   "name": "INT_Spiegelfuss",
+   "rolle": "cockpit",
+   "gruppe": "fest",
+   "rough": 0.5,
+   "ecke0": 299,
+   "ecken": 64,
+   "index0": 912,
+   "indizes": 288
+  },
+  {
+   "name": "INT_Aussenspiegel_R",
+   "rolle": "cockpit",
+   "gruppe": "fest",
+   "tex": "img/autos/p356/p356_blau.png",
+   "rough": 0.45,
+   "ecke0": 363,
+   "ecken": 2226,
+   "index0": 1200,
+   "indizes": 13464
+  },
+  {
+   "name": "INT_Aussenspiegel_L",
+   "rolle": "cockpit",
+   "gruppe": "fest",
+   "tex": "img/autos/p356/p356_blau.png",
+   "rough": 0.45,
+   "ecke0": 2589,
+   "ecken": 1750,
+   "index0": 14664,
+   "indizes": 10530
+  },
+  {
+   "name": "INT_Aussenspiegel_Rand",
+   "rolle": "cockpit",
+   "gruppe": "fest",
+   "rough": 0.8,
+   "ecke0": 4339,
+   "ecken": 80,
+   "index0": 25194,
+   "indizes": 240
+  },
+  {
+   "name": "INT_Spiegel_L",
+   "rolle": "spiegel_l",
+   "gruppe": "fest",
+   "rough": 0.04,
+   "metal": 0.92,
+   "ecke0": 4419,
+   "ecken": 41,
+   "index0": 25434,
+   "indizes": 120
+  }
+ ],
+ "ecken": 4460,
+ "indizes": 25554,
+ "format": "k16",
+ "indexAb": 62440,
+ "quant": {
+  "pos": [
+   0.008192002773284912,
+   1.0428355932235718,
+   0.34216906130313873,
+   2.782602831446175e-05,
+   5.193165865176422e-06,
+   4.624801188198929e-06
+  ],
+  "uv": [
+   0.5,
+   0.5,
+   1.5259254737998596e-05,
+   1.5259254737998596e-05
+  ]
+ }
+}

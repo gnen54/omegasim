@@ -38063,7 +38063,7 @@
     const rm = $('race-mode'), merkRm = rm ? rm.value : null;
     const merkA = localStorage.getItem(VF_AUTO_STORE);
     try {
-      const gt3 = ['p992gt3r', 'mustanggt3', 'audirs5', 'mc12gt1', 'capri_gr5'], formel = ['formel26'], gnen = ['gt3', 'amggt', 'kaefer', 'spider', 'caravelle', 'fusca'];
+      const gt3 = ['p992gt3r', 'mustanggt3', 'audirs5', 'mc12gt1', 'capri_gr5'], formel = ['formel26'], gnen = ['gt3', 'amggt', 'kaefer', 'spider', 'caravelle', 'fusca', 'p356'];
       const kopf = gt3.concat(formel, gnen);
       rm.value = 'race';
       const L = vfAutoListe().map((a) => a.v);
@@ -38819,6 +38819,51 @@
   });
   // v1.8.105 BESTELLT: "der rote Porsche mit Drachen sollte etwas dunkelroter sein, goldene Felgen haben, und sehr glänzend sein
   // (glänzender Lack)"
+  // PR Gnen54 (31.12.2026): neues Auto Boxer 356 A (Karosserie Vehicle World) mit geglaettetem Innenraum.
+  stAdd('Virtuell PR Gnen54 (31.12.2026): Boxer 356 A mit Modell, leichter Fassung, Lizenztext, Klasse und Metallic-Lack', async () => {
+    if (location.protocol === 'file:') return { skip: true, mass: 'file://, der Browser verbietet das Laden' };
+    const f = [], mass = [], hol = async (u) => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
+    try {
+      if (!vfAutoListe().some((a) => a.v === 'p356') || VF_MOTOR_FEST.p356 !== 'fusca1500') f.push('nicht in der Liste oder ohne Klang');
+      if (vfAutoKlasse('p356') !== 'classic_fun' || !VF_LP_AUTOS.p356 || VF_GNEN54_AUTOS.indexOf('p356') < 0) f.push('Klasse, LibreCorsa-Werte oder Gnen54-Liste fehlen');
+      const O = vfModellPfad('p356'), A = await (await hol(O + 'auto.json')).json(), P = await (await hol(O + 'auto_perf.json')).json(), C = await (await hol(O + 'cockpit.json')).json();
+      if (!/Vehicle World/.test(await (await hol(O + 'LIZENZ.txt')).text()) || !/Vehicle World/.test(A.lizenz)) f.push('Lizenztext');
+      if (P.format !== 'k16') f.push('leicht nicht kompakt');
+      for (const [M, d] of [[A, 'auto'], [P, 'auto_perf']]) {
+        if ((await (await hol(O + d + '.bin')).arrayBuffer()).byteLength !== M.indexAb + M.indizes * 2) f.push(d + ': Dateilaenge');
+        for (const n of ['Karosserie', 'Innenflächen', 'Innenrahmen L', 'Innenrahmen R', 'Scheiben', 'INT_Recaro', 'Armaturenbrett', 'Instrumente', 'Lenkrad', 'Fahrer Helm', 'Felgenbett vorn', 'Felgenbett hinten']) if (!M.teile.some((t) => t.indizes && (t.name === n || t.name.indexOf(n + ' ') === 0))) f.push(d + ' ohne ' + n);
+        mass.push(M.indizes / 3);
+      }
+      for (const t of new Set([...A.teile, ...P.teile, ...C.teile].map((x) => x.tex).filter((x) => x))) await hol(t.indexOf('/') < 0 ? O + t : t);
+      for (const r of ['spiegel_l', 'spiegel_m']) if (!C.teile.some((t) => t.rolle === r)) f.push('Cockpit ohne ' + r);
+      const l = A.lack || {}, T = A.teile.filter((t) => t.tex === l.tex);
+      if (!(l.glanz * 0.5 >= 1.8) || !T.length || T.some((t) => !/^Karosserie/.test(t.name))) f.push('Metallic-Lack nicht genau auf der Karosserie');
+      if (![vfU3AutoProg, vfU3AutoProgL].every((q) => /smoothstep\(1\.4, 1\.8, klar\)/.test(q.toString()))) f.push('Autoshader ohne Metallic-Lack');
+    } catch (e) { f.push(String(e && e.message || e).slice(0, 200)); }
+    return { ok: !f.length, mass: f.length ? f.join(' | ') : mass.join(' / ') + ' Dreiecke' };
+  });
+  stAdd('Virtuell PR Gnen54 (31.12.2026): Boxer 356 A innen glatt (matte Innenflaechen ohne Zacken, Normalen zur Kabine)', async () => {
+    if (location.protocol === 'file:') return { skip: true, mass: 'file://, der Browser verbietet das Laden' };
+    const f = [];
+    try {
+      for (const n of ['auto', 'auto_perf']) {
+        const p = vfModellPfad('p356') + n, m = await (await fetch(p + '.json', { cache: 'no-store' })).json(), G = vfBinEntpacken(m, await (await fetch(p + '.bin', { cache: 'no-store' })).arrayBuffer()), E = G.ecken, I = G.indizes;
+        for (const s of ['Innenflächen', 'Innenrahmen L', 'Innenrahmen R']) {
+          const t = m.teile.find((x) => x.name === s);
+          if (!t || t.rolle !== 'anbau' || t.tex !== 'p356_himmel.png') { f.push(n + ': ' + s + ' fehlt oder glaenzt'); continue; }
+          let lang = 0, dach = 0, falsch = 0;
+          for (let i = t.index0; i < t.index0 + t.indizes; i++) {
+            const a = (t.ecke0 + I[i]) * 8, b = (t.ecke0 + I[(i - t.index0) % 3 === 2 ? i - 2 : i + 1]) * 8;
+            lang = Math.max(lang, Math.hypot(E[a] - E[b], E[a + 1] - E[b + 1], E[a + 2] - E[b + 2]));
+            if (s === 'Innenflächen' && E[a + 1] > 1.3) { dach++; if (E[a + 4] > 0) falsch++; }
+          }
+          if (lang > (s === 'Innenflächen' ? 0.4 : n === 'auto' ? 0.25 : 0.5)) f.push(n + ' ' + s + ': Zacken ' + lang.toFixed(2) + ' m');
+          if (s === 'Innenflächen' && (!dach || falsch > dach * 0.01)) f.push(n + ': Dachhimmel ' + falsch + '/' + dach + ' verkehrt');
+        }
+      }
+    } catch (e) { f.push(String(e && e.message || e).slice(0, 200)); }
+    return { ok: !f.length, mass: f.join(' | ') || 'volle und leichte Fassung' };
+  });
   stAdd('Virtuell PR Gnen54 (08.12.2026): VW Fusca 1500 Oettinger in der Liste mit Modell, leichter Fassung und eigenem Boxer-4-Klang; Kaefer 1303 mit Innenraum, Fahrer, Lenkrad und Fahrerkamera', async () => {
     if (location.protocol === 'file:') return { skip: true, mass: 'file://, der Browser verbietet das Laden' };
     const f = [], mass = [];
@@ -57156,7 +57201,7 @@
         const altLiv = localStorage.getItem(VF_LIVREE_STORE);
         try {
           localStorage.removeItem(VF_LIVREE_STORE); vfLsUngueltig(VF_LIVREE_STORE);
-          for (const gid of ['gt3', 'amggt', 'kaefer', 'spider', 'caravelle', 'fusca', 'baja']) {
+          for (const gid of ['gt3', 'amggt', 'kaefer', 'spider', 'caravelle', 'fusca', 'baja', 'p356']) {
             if (vfLivree(gid) !== '') f.push(gid + ': Standard-Design != Original (' + vfLivree(gid) + ')');
           }
           const gt3Opts = vfLackOptionen('gt3').map((o) => o.livree);
